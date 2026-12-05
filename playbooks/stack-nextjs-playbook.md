@@ -1,6 +1,16 @@
 # Playbook de Stack — Next.js (App Router) + TypeScript + Tailwind + Payload (Postgres/Neon) + shadcn/ui
 
-<!-- doc-version: 1.5 -->
+<!-- doc-version: 1.6 -->
+
+**Versão:** 1.6
+**Data:** 05 de dezembro de 2026 — abre uma exceção no padrão #11: landing page de uma
+página só, cujo conteúdo cabe em poucos arquivos, usa **Keystatic** (conteúdo em arquivos
+no próprio repositório GitHub, sem banco de dados e sem custo) em vez de Payload + Neon.
+Motivo: no projeto de estudo de 12/2026, a página única de uma consultora precisava de
+painel só para trocar textos, óleos, depoimentos e números; um banco Postgres seria custo
+e manutenção sem ganho. Payload continua o default de tudo que tem mais de uma página,
+login de usuário ou dado que cresce (portal, CRM, SaaS, painel). A §3 ganhou a linha
+correspondente. Ver também `landing-playbook.md`, novo nesta versão do pacote.
 
 **Versão:** 1.5
 **Data:** 08 de setembro de 2026 — fecha a ressalva deixada em aberto pela v1.4: como
@@ -123,7 +133,7 @@ cometer sem essa lembrança explícita.
 | 8 | **Rate-limit e validação de origem via `proxy.ts`, nunca duplicado por rota** | Qualquer rota `/api/**` que aceite escrita pública (`POST`) passa por rate-limit (`@upstash/ratelimit` + `@upstash/redis`, `slidingWindow`) e validação de `Origin` centralizados em `proxy.ts` — nunca implementado individualmente em cada `route.ts` (mesma lógica de "não duplicar", agora aplicada a segurança em vez de estilo visual — ver padrão #6). Quando o projeto ganhar autenticação, o guard de rotas protegidas (`/admin/**` ou equivalente) também vive aqui. Checklist completo: `engenharia-playbook.md` §10.2/§10.3. **Nomenclatura (Next.js 16+):** o arquivo se chama `proxy.ts`, com a função exportada `proxy` — não `middleware.ts`/`middleware`, convenção anterior ao Next.js 16, deprecada oficialmente (`nextjs.org/blog/next-16`) |
 | 9 | **`test:unit` roda dentro do job `build`, nunca como job separado** | O job `build` do CI (`ci-job-ids.md` trava os 3 nomes: `build`/`accessibility`/`responsive` — não criar um 4º) passa a rodar `npm run test:unit` (Vitest) junto com `next build` e `docs:check`. Se qualquer teste falhar, o job falha, e a branch protection bloqueia o merge — fecha o gap de "teste existe mas não é gate" (`engenharia-playbook.md` §11.1/§11.2). Comando do job `build` atualizado: `npx payload generate:types && npm run build && npm run test:unit && npm run docs:check` — `generate:types` gera os tipos TypeScript a partir da config de collections do Payload, equivalente ao antigo `prisma generate` a partir do `schema.prisma` |
 | 10 | **Tradução Next.js da regra "sem acoplamento entre domínios"** (`engenharia-playbook.md` §12, agnóstica de stack) | Módulo de `lib/queries/<domínio>.ts` (cada um encapsulando chamadas à Payload Local API para as collections daquele domínio) nunca importa outro módulo de `lib/queries/`. Se uma tela/componente precisa de dado de dois domínios, importa e chama os dois módulos diretamente — a composição acontece no componente, nunca dentro de um módulo de domínio chamando outro. Este é o único lugar onde o caminho `lib/queries/` aparece — a regra em si vive no playbook agnóstico |
-| 11 | **Payload como backend/CMS default (Postgres via Neon)** | Instalar `@payloadcms/db-postgres` (ou `@payloadcms/db-vercel-postgres` se o deploy for na Vercel — ele lê `POSTGRES_URL` automaticamente). Connection string do Neon **sempre** com pooling habilitado (`?sslmode=require&channel_binding=require`). Cada entidade do `seed-conteudo.md` do projeto vira uma collection do Payload 1:1 — não criar collection que não esteja documentada lá. O painel fica em `/admin`; **nunca** expor essa rota sem a proteção padrão do próprio Payload (auth de admin já embutida) e sempre atrás do rate-limit/validação de `Origin` centralizados do padrão #8. Manter a versão do Payload atualizada é padrão obrigatório, não opcional — a stack já teve CVE crítico de SQL injection em adaptadores Postgres/SQLite com campos JSON/richText (corrigido, mas reforça o hábito de checar changelog de segurança a cada upgrade) |
+| 11 | **Payload como backend/CMS default (Postgres via Neon)** | **Exceção (v1.6):** landing page de uma página só, sem login de usuário e com conteúdo que cabe em poucos arquivos, usa **Keystatic** (storage `github`, conteúdo em `content/`, painel em `/keystatic`) — sem banco de dados. Os mesmos nomes de campo do `seed-conteudo.md`/Copy viram os campos do Keystatic, e o conteúdo é validado no build (ver `landing-playbook.md`, âncora `conferencia-por-comando`). Se a LP ganhar segunda página com conteúdo próprio, login ou blog, migra para Payload. Fora dessa exceção: Instalar `@payloadcms/db-postgres` (ou `@payloadcms/db-vercel-postgres` se o deploy for na Vercel — ele lê `POSTGRES_URL` automaticamente). Connection string do Neon **sempre** com pooling habilitado (`?sslmode=require&channel_binding=require`). Cada entidade do `seed-conteudo.md` do projeto vira uma collection do Payload 1:1 — não criar collection que não esteja documentada lá. O painel fica em `/admin`; **nunca** expor essa rota sem a proteção padrão do próprio Payload (auth de admin já embutida) e sempre atrás do rate-limit/validação de `Origin` centralizados do padrão #8. Manter a versão do Payload atualizada é padrão obrigatório, não opcional — a stack já teve CVE crítico de SQL injection em adaptadores Postgres/SQLite com campos JSON/richText (corrigido, mas reforça o hábito de checar changelog de segurança a cada upgrade) |
 
 **Incidente de referência do padrão #6:** descoberto numa auditoria manual do Lente Peixe
 — o CTA "Saiba mais" da seção Sobre Nós duplicava à mão a classe `rounded-button
@@ -154,6 +164,7 @@ merge que os quebrasse.
 
 | Cenário | Payload resolve sozinho? | O que ainda se decide/monta |
 | --- | --- | --- |
+| **LP de uma página, conteúdo pequeno** | Não se aplica: usar **Keystatic** (exceção do padrão #11) | — |
 | **LP** (cliente só vê) | Sim | — |
 | **LP/Portal com cliente editando conteúdo** | Sim | — (é justamente o problema que motivou adotar Payload) |
 | **Painel Admin** | Sim | — |
