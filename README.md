@@ -21,6 +21,11 @@ define regra e tipo.
   preencher a seção 2 (padrões obrigatórios) depois de um projeto real
   nessa stack revelar os gotchas de verdade, nunca antes (ver aviso no
   próprio arquivo)
+- `playbooks/landing-playbook.md` — processo de landing page do Figma ao deploy: uma fonte
+  por informação, 3 documentos de cliente, checklist "Figma pronto para código", dia 0
+  (GitHub + Vercel), Spec Kit leve e conferência por comando
+- `playbooks/constitution-landing-whatsapp-template.md` — modelo de constitution para
+  landing page que converte por conversa (WhatsApp, agenda, e-mail)
 - `scripts/` — `verify-traceability.js`, que confere se a versão de documento e as
   âncoras de seção citadas nas tabelas "Referenciado por" dos playbooks ainda batem com
   a realidade do projeto cliente (ver seção "Verificar rastreabilidade" abaixo)
